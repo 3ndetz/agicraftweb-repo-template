@@ -1,0 +1,28 @@
+# Глобальные настройки
+{
+    # email your-email@example.com
+}
+
+# Главный сайт (React-фронтенд)
+{$DOMAIN} {
+    handle {
+        reverse_proxy react-frontend:80
+    }
+}
+
+# Поддомен для автоматизации (пример)
+n8n.{$DOMAIN} {
+    reverse_proxy n8n:5678
+}
+
+# Майнкрафт-сайт: фронтенд + API-бэкенд, которые живут в репозитории СЕРВЕРА
+# (agicraftmc) и доступны здесь через общую docker-сеть minecraft_network.
+# Это и есть связка «сайт + сервер»: один Caddy обслуживает оба.
+mc.{$MC_DOMAIN}, {$MC_DOMAIN} {
+    handle_path /api/* {
+        reverse_proxy agicraft_backend:3000
+    }
+    handle {
+        reverse_proxy agicraft_frontend:80
+    }
+}

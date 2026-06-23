@@ -1,0 +1,59 @@
+services:
+  # Главный сайт (React-фронтенд). Свой код — в ./frontend
+  react-frontend:
+    build: ./frontend
+    restart: unless-stopped
+    expose:
+      - "80"
+    networks:
+      - "app"
+      - "ssl"
+
+  # Пример доп. сервиса (автоматизация). Опционально — выпили, если не нужен.
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:next
+    restart: unless-stopped
+    environment:
+      - N8N_HOST=n8n.example.com
+      - N8N_PROTOCOL=https
+      - WEBHOOK_URL=https://n8n.example.com/
+    volumes:
+      - "n8n_data:/home/node/.n8n"
+    networks:
+      - "app"
+      - "mc"
+      - "ssl"
+
+  # Reverse-proxy + автоматический HTTPS
+  caddy:
+    image: caddy:latest
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      - DOMAIN=example.com
+      - MC_DOMAIN=mc.example.com
+    volumes:
+      - "./Caddyfile:/etc/caddy/Caddyfile"
+      - "caddy_data:/data"
+    networks:
+      - "app"
+      - "ssl"
+
+networks:
+  app:
+    driver: bridge
+    name: web-template_app
+  # ВНЕШНЯЯ сеть из репозитория сервера (agicraftmc). Через неё Caddy ходит в
+  # бэкенд/фронтенд майнкрафт-сайта — сайт и сервер становятся одной связкой.
+  mc:
+    external: true
+    name: minecraft_network
+  ssl:
+    external: true
+    name: web_ssl
+
+volumes:
+  n8n_data:
+  caddy_data:

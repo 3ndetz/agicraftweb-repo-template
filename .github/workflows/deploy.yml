@@ -1,0 +1,33 @@
+name: Deploy
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:  # Позволяет запустить вручную из интерфейса GitHub
+
+jobs:
+  deploy:
+    runs-on: self-hosted
+    if: "github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[deploy]')"
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+      
+      # Skip because pull_policy is set to always in docker-compose.yml
+      # - name: Check n8n update
+      #   run: docker pull docker.n8n.io/n8nio/n8n:next
+
+      - name: Ensure shared networks exist
+        run: |
+          docker network inspect minecraft_network >/dev/null 2>&1 || docker network create minecraft_network
+          docker network inspect web_ssl >/dev/null 2>&1 || docker network create web_ssl
+
+      - name: Build the docker images
+        run: |
+          docker compose stop
+          docker compose build
+
+      - name: Deploy to server
+        run: docker compose up -d
